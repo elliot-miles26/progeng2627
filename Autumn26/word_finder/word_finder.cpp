@@ -1,8 +1,12 @@
 #include <vector>
 #include <iostream>
 #include <string>
+#include <cstddef>
 
-std::string get_col(int col_num, const std::vector<std::string>& grid) {
+std::string get_col(
+    int col_num,
+    const std::vector<std::string>& grid) {
+
     std::string out;
 
     for (int i = 0; i < grid.size(); i++) {
@@ -13,62 +17,52 @@ std::string get_col(int col_num, const std::vector<std::string>& grid) {
 }
 
 std::string row_detect(
-    const std::vector<std::string>& words,
-    const std::string row, 
+    const std::string& row,
     std::vector<std::string>& not_found) {
 
     std::string out(row.size(), '#');
 
-    // the current index through the word that's being checked
-    int count = 0;
+    int j = 0;
 
-    // the index of the first letter of the word being tested
-    int first_idx = 0;
+    // For each word that has not been found
+    while (j < not_found.size()) {
 
-    // temporary string to store the current progress of the word
-    std::string temp;
+        const std::string& word = not_found[j];
+        bool found = false;
 
-    // for word in list of words not found yet
-    for (int j = 0; j < not_found.size(); j++) {
+        if (!word.empty() && word.size() <= row.size()) {
 
-        count = 0;
-        temp.clear();
+            // Test each possible starting position
+            for (int start = 0;
+                 start <= row.size() - word.size() && !found;
+                 start++) {
 
-        if (not_found[j].empty()) {
-            continue;
-        }
+                int count = 0;
 
-        // for letter in row
-        for (int k = 0; k < row.size(); k++) {
-
-            // if the letter matches the letter in the word being tested at count idx
-            if (row[k] == not_found[j][count]) {
-
-                if (count == 0) {
-                    first_idx = k;
+                // Count consecutive matching characters
+                while (count < word.size() &&
+                       row[start + count] == word[count]) {
+                    count++;
                 }
 
-                temp.push_back(row[k]);
-                count++;
+                // If the entire word has been found
+                if (count == word.size()) {
 
-                // if the whole word has been found
-                if (count == not_found[j].size()) {
-
-                    for (int i = 0; i < temp.size(); i++) {
-                        out[first_idx + i] = temp[i];
+                    for (int i = 0; i < word.size(); i++) {
+                        out[start + i] = word[i];
                     }
 
-                    not_found.erase(not_found.begin() + j);
-                    j--;
-                    break;
+                    found = true;
                 }
             }
+        }
 
-            else {
-                k = k - count;
-                temp.clear();
-                count = 0;
-            }
+        // Remove the word if it has been found
+        if (found) {
+            not_found.erase(not_found.begin() + j);
+        }
+        else {
+            j++;
         }
     }
 
@@ -76,11 +70,10 @@ std::string row_detect(
 }
 
 std::string col_detect(
-    const std::vector<std::string>& words,
-    const std::string col, 
+    const std::string& col,
     std::vector<std::string>& not_found) {
 
-    return row_detect(words, col, not_found);
+    return row_detect(col, not_found);
 }
 
 void merge_solution(
@@ -90,14 +83,15 @@ void merge_solution(
 
     solution.clear();
 
-    // for each row in solved_rows, put this as an entry in solution
+    // Copy the solved rows into the solution
     for (int i = 0; i < solved_rows.size(); i++) {
         solution.push_back(solved_rows[i]);
     }
 
-    // for column in cols
+    // Merge the solved columns into the solution
     for (int i = 0; i < solved_cols.size(); i++) {
         for (int j = 0; j < solution.size(); j++) {
+
             if (solution[j][i] == '#') {
                 solution[j][i] = solved_cols[i][j];
             }
@@ -106,13 +100,11 @@ void merge_solution(
 }
 
 void find_words(
-    const std::vector<std::string>& grid, 
+    const std::vector<std::string>& grid,
     const std::vector<std::string>& words,
     std::vector<std::string>& solution,
-    std::vector<std::string>& not_found
-)
+    std::vector<std::string>& not_found) {
 
-{
     not_found = words;
     solution.clear();
 
@@ -122,27 +114,26 @@ void find_words(
 
     std::vector<std::string> solved_rows;
 
-    // for row in grid
+    // Search each row in the grid
     for (int i = 0; i < grid.size(); i++) {
-        std::string row = grid[i];
-
-        solved_rows.push_back(row_detect(words, row, not_found));
+        solved_rows.push_back(row_detect(grid[i], not_found));
     }
 
     std::vector<std::string> solved_cols;
 
-    // for column in grid
+    // Search each column in the grid
     for (int i = 0; i < grid[0].size(); i++) {
+
         std::string col = get_col(i, grid);
 
-        solved_cols.push_back(col_detect(words, col, not_found));
+        solved_cols.push_back(col_detect(col, not_found));
     }
 
+    // Combine the horizontal and vertical solutions
     merge_solution(solved_rows, solved_cols, solution);
-
 }
 
-int main(){
+int main() {
 
     std::vector<std::string> grid = {
         "xappleg",
@@ -153,11 +144,18 @@ int main(){
         "pythtyg"
     };
 
-    std::vector<std::string> words = {"peanut", "bot", "mango", "apple", "cinnamon"};
+    std::vector<std::string> words = {
+        "peanut",
+        "bot",
+        "mango",
+        "apple",
+        "cinnamon"
+    };
+
     std::vector<std::string> solution;
     std::vector<std::string> not_found;
 
-    find_words(grid, words, solution, not_found); 
+    find_words(grid, words, solution, not_found);
 
     std::vector<std::string> expected_solution = {
         "#apple#",
@@ -168,22 +166,31 @@ int main(){
         "##t####"
     };
 
-    std::vector<std::string> expected_not_found = {"mango", "cinnamon"};
+    std::vector<std::string> expected_not_found = {
+        "mango",
+        "cinnamon"
+    };
 
-    if ((solution == expected_solution) && (not_found == expected_not_found)){
+    if ((solution == expected_solution) &&
+        (not_found == expected_not_found)) {
+
         std::cout << "test passed" << std::endl;
     }
-    else{
+    else {
         std::cout << "test failed" << std::endl;
     }
 
     std::cout << "solution:" << std::endl;
-    for(int i = 0; i < solution.size(); i++){
+
+    for (int i = 0; i < solution.size(); i++) {
         std::cout << solution[i] << std::endl;
     }
 
     std::cout << "not found:" << std::endl;
-    for(int i = 0; i < not_found.size(); i++){
+
+    for (int i = 0; i < not_found.size(); i++) {
         std::cout << not_found[i] << std::endl;
     }
+
+    return 0;
 }
